@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { Button } from "../../components/atoms/button";
 import { StatCard } from "../../components/molecules/stat-card";
 import { useProducts } from "../../app/products-context";
+import { RetailMetricsPanel } from "../../features/dashboard/components/retail-metrics-panel";
 import { ProductTable } from "../products/partials/product-table";
 
 export function DashboardPage() {
@@ -27,6 +28,7 @@ export function DashboardPage() {
           Add product
         </Button>
       </div>
+      <RetailMetricsPanel />
       <div className="stats-grid">
         <StatCard
           label="Total products"

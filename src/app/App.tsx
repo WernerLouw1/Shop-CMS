@@ -1,6 +1,11 @@
 import { RouterProvider } from "react-router";
+import { QueryProvider } from "../providers";
 import { router } from "./routes";
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  return (
+    <QueryProvider>
+      <RouterProvider router={router} />
+    </QueryProvider>
+  );
 }

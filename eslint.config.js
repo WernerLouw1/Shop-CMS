@@ -68,7 +68,16 @@ export default defineConfig([
   },
   {
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["**/*.stories.tsx", "**/*.test.tsx"],
+    ignores: [
+      "**/*.stories.tsx",
+      "**/*.test.tsx",
+      "src/features/**/hooks/**",
+      "src/features/**/services/**",
+      "src/features/**/schemas/**",
+      "src/features/**/utils/**",
+      "src/features/**/index.ts",
+      "src/providers/**",
+    ],
     extends: [reactRefresh.configs.vite],
   },
   {

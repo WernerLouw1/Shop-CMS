@@ -1,1 +1,1 @@
-export {};
+export { RetailMetricsPanel } from "./retail-metrics-panel";

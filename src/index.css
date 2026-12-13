@@ -347,6 +347,55 @@ main {
   box-shadow: var(--shadow);
   overflow: hidden;
 }
+.metrics-card {
+  margin-bottom: 24px;
+}
+.metrics-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0 22px 16px;
+}
+.metrics-toolbar .form-field {
+  min-width: 180px;
+  margin: 0;
+}
+.metrics-status {
+  display: grid;
+  gap: 4px;
+  padding: 0 22px 16px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.metrics-status .alert {
+  margin-top: 8px;
+}
+.metrics-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding: 0 22px 22px;
+}
+.metrics-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+}
+.metrics-panel h3 {
+  font-size: 13px;
+  font-weight: 700;
+}
+.metrics-panel p,
+.metrics-panel li {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin-top: 6px;
+}
+.metrics-panel ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
 .card-header {
   display: flex;
   align-items: center;
@@ -913,6 +962,11 @@ tbody tr:hover {
 @media (max-width: 1100px) {
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .metrics-body {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 800px) {

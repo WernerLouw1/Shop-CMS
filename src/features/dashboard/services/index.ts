@@ -1,1 +1,1 @@
-export {};
+export { fetchDashboardMetrics, DashboardMetricsRequestError } from "./dashboard-metrics";
