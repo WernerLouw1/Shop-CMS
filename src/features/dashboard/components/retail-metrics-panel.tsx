@@ -6,16 +6,11 @@ import { Label } from "../../../components/atoms/label";
 import {
   dashboardMetricsQueryKey,
   dashboardPollingIntervals,
-  useDashboardInventory,
   useDashboardMetricsPolling,
-  useDashboardSales,
 } from "../hooks/use-dashboard-metrics";
 import { formatUtcTime } from "../utils/dashboard-metrics";
-
-const currency = new Intl.NumberFormat("en-ZA", {
-  style: "currency",
-  currency: "ZAR",
-});
+import { InventoryChart } from "./inventory-chart";
+import { LiveSalesChart } from "./live-sales-chart";
 
 const intervalOptions = dashboardPollingIntervals.map((intervalMs) => ({
   value: String(intervalMs),
@@ -41,8 +36,8 @@ export function RetailMetricsPanel() {
         onPausedChange={setPaused}
       />
       <div className="metrics-body">
-        <SalesSummary />
-        <InventorySummary />
+        <LiveSalesChart />
+        <InventoryChart />
       </div>
     </section>
   );
@@ -99,7 +94,7 @@ function MetricsControls({
         </Button>
       </div>
       <div className="metrics-status">
-        <p>{statusLabel(metrics.isPending, metrics.isFetching, metrics.isError, Boolean(metrics.data), paused, intervalMs)}</p>
+        <p>{statusLabel(metrics.isPending, metrics.isError, Boolean(metrics.data), paused, intervalMs)}</p>
         <p>Last successful fetch: {lastFetch}</p>
         <p>Stored data time: {dataAge}</p>
         {metrics.isError && (
@@ -116,61 +111,14 @@ function MetricsControls({
 
 function statusLabel(
   isPending: boolean,
-  isFetching: boolean,
   isError: boolean,
   hasData: boolean,
   paused: boolean,
   intervalMs: number,
 ) {
   if (isPending) return "Loading metrics";
-  if (isFetching) return "Refreshing";
   if (isError && hasData) return "Showing the last successful read";
   if (isError) return "Metrics are unavailable";
   if (paused) return "Polling is paused";
   return `Polling every ${intervalMs / 1000} seconds`;
-}
-
-function SalesSummary() {
-  const { data, isPending } = useDashboardSales();
-  const latest = data?.[data.length - 1];
-
-  return (
-    <div className="metrics-panel">
-      <h3>Sales</h3>
-      {isPending && <p>Loading sales…</p>}
-      {!isPending && !data && <p>Sales are unavailable.</p>}
-      {data && data.length === 0 && <p>No sales yet.</p>}
-      {latest && (
-        <>
-          <p>{data?.length} points, oldest first.</p>
-          <p>
-            Latest {formatUtcTime(latest.timestamp)}: {currency.format(latest.revenue)}, {latest.transactions}{" "}
-            transactions, {latest.unitsSold} units.
-          </p>
-        </>
-      )}
-    </div>
-  );
-}
-
-function InventorySummary() {
-  const { data, isPending } = useDashboardInventory();
-
-  return (
-    <div className="metrics-panel">
-      <h3>Inventory</h3>
-      {isPending && <p>Loading inventory…</p>}
-      {!isPending && !data && <p>Inventory is unavailable.</p>}
-      {data && data.length === 0 && <p>No inventory snapshot yet.</p>}
-      {data && data.length > 0 && (
-        <ul>
-          {data.map((item) => (
-            <li key={item.category}>
-              {item.category}: {item.quantity}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
 }

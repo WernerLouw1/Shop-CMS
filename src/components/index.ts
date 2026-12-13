@@ -15,3 +15,5 @@ export * from "./organisms/data-table";
 export * from "./organisms/header";
 export * from "./organisms/product-form";
 export * from "./organisms/sidebar";
+export * from "./organisms/line-chart";
+export * from "./organisms/bar-chart";

@@ -1,12 +1,24 @@
 import { useQuery, type NotifyOnChangeProps, type QueryFunctionContext } from "@tanstack/react-query";
 import { fetchDashboardMetrics } from "../services/dashboard-metrics";
-import { selectInventory, selectSales } from "../utils/dashboard-metrics";
+import { selectInventory, selectLastUpdated, selectSales } from "../utils/dashboard-metrics";
 
 export const dashboardMetricsQueryKey = ["dashboard", "metrics"] as const;
 
 export const dashboardPollingIntervals = [5_000, 10_000, 30_000, 60_000] as const;
 
-const selectorNotifyProps: NotifyOnChangeProps = ["data", "error", "isPending", "isError", "status"];
+const valueNotifyProps: NotifyOnChangeProps = ["data", "error", "isPending", "isError", "status"];
+const statusNotifyProps: NotifyOnChangeProps = [
+  "data",
+  "error",
+  "isPending",
+  "isError",
+  "isFetching",
+  "isStale",
+  "status",
+  "fetchStatus",
+];
+
+type DashboardQueryWatch = "values" | "status";
 
 function dashboardMetricsQueryFn({
   signal,
@@ -33,20 +45,29 @@ export function useDashboardMetricsPolling(intervalMs: number, paused: boolean) 
   });
 }
 
-export function useDashboardSales() {
+export function useDashboardSales(watch: DashboardQueryWatch = "values") {
   return useQuery({
     ...sharedQuery,
     refetchInterval: false,
     select: selectSales,
-    notifyOnChangeProps: selectorNotifyProps,
+    notifyOnChangeProps: watch === "status" ? statusNotifyProps : valueNotifyProps,
   });
 }
 
-export function useDashboardInventory() {
+export function useDashboardInventory(watch: DashboardQueryWatch = "values") {
   return useQuery({
     ...sharedQuery,
     refetchInterval: false,
     select: selectInventory,
-    notifyOnChangeProps: selectorNotifyProps,
+    notifyOnChangeProps: watch === "status" ? statusNotifyProps : valueNotifyProps,
+  });
+}
+
+export function useDashboardUpdatedAt(watch: DashboardQueryWatch = "values") {
+  return useQuery({
+    ...sharedQuery,
+    refetchInterval: false,
+    select: selectLastUpdated,
+    notifyOnChangeProps: watch === "status" ? statusNotifyProps : valueNotifyProps,
   });
 }
