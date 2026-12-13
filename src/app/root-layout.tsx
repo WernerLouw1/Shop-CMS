@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Boxes, LayoutDashboard } from "lucide-react";
+import { Activity, Boxes, LayoutDashboard } from "lucide-react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import { Alert } from "../components/molecules/alert";
 import { Header } from "../components/organisms/header";
@@ -14,11 +14,19 @@ const user = {
 
 const navigation = [
   { id: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "/performance", label: "Performance", icon: Activity },
   { id: "/products", label: "Products", icon: Boxes },
 ];
 
+function activeNavigation(pathname: string) {
+  if (pathname.startsWith("/products")) return "/products";
+  if (pathname.startsWith("/performance")) return "/performance";
+  return "/dashboard";
+}
+
 function getBreadcrumbs(pathname: string) {
   if (pathname === "/dashboard") return ["Product Portal", "Dashboard"];
+  if (pathname === "/performance") return ["Product Portal", "Performance"];
   if (pathname === "/products") return ["Product Portal", "Products"];
   if (pathname === "/products/new") return ["Product Portal", "Products", "Add product"];
   if (pathname.endsWith("/edit")) return ["Product Portal", "Products", "Edit product"];
@@ -30,7 +38,7 @@ function ApplicationShell() {
   const { notice, clearNotice } = useProducts();
   const location = useLocation();
   const navigate = useNavigate();
-  const activeItem = location.pathname === "/dashboard" ? "/dashboard" : "/products";
+  const activeItem = activeNavigation(location.pathname);
 
   const handleNavigate = (path: string) => {
     setMobileOpen(false);

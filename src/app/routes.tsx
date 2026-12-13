@@ -1,6 +1,7 @@
 import { createBrowserRouter, redirect } from "react-router";
 import { RootLayout } from "./root-layout";
 import { DashboardPage } from "../pages/dashboard/dashboard-page";
+import { PerformancePage } from "../pages/performance/performance-page";
 import { NotFoundPage } from "../pages/not-found-page";
 import { ProductCreatePage } from "../pages/products/product-create-page";
 import { ProductEditPage } from "../pages/products/product-edit-page";
@@ -18,6 +19,10 @@ export const router = createBrowserRouter([
       {
         path: "dashboard",
         Component: DashboardPage,
+      },
+      {
+        path: "performance",
+        Component: PerformancePage,
       },
       {
         path: "products",

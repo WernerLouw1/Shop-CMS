@@ -354,6 +354,11 @@ main {
 .metrics-card {
   margin-bottom: 24px;
 }
+.performance-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .metrics-toolbar {
   display: flex;
   flex-wrap: wrap;
