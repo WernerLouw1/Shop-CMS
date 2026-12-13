@@ -108,7 +108,7 @@ Run `pnpm aws:create-table`, then `pnpm aws:seed`, then `pnpm aws:query`. The qu
 
 `pnpm dev` and `pnpm preview` serve `GET /api/dashboard/metrics` on the same origin. The handler reads this table with the credential chain. The browser does not receive AWS credentials. A failed read stays an error.
 
-`pnpm aws:deploy-writer` creates the Lambda writer, its role, the scheduler role, and the one-minute EventBridge schedule. The schedule keeps invoking the function while it is enabled, including when the site is closed.
+`pnpm aws:deploy-writer` creates the Lambda writer, its role, the scheduler role, and the one-minute EventBridge schedule. Each run writes three sales rows, twenty seconds apart. When the UTC minute is a multiple of 5, that run also writes three inventory rows. The schedule keeps invoking the function while it is enabled, including when the site is closed.
 
 To pause it, open Amazon EventBridge in the same region, choose Schedules, open `retail-metrics-every-minute`, and choose Disable. Choose Enable to start it again.
 

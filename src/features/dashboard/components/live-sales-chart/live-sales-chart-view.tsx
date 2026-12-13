@@ -40,7 +40,7 @@ export function LiveSalesChartView({ sales }: LiveSalesChartViewProps) {
             </tr>
           </thead>
           <tbody>
-            {sales.map((point) => (
+            {[...sales].reverse().map((point) => (
               <tr key={point.timestamp}>
                 <td>{formatUtcTime(point.timestamp)}</td>
                 <td>{formatZar(point.revenue)}</td>

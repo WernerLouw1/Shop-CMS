@@ -10,6 +10,8 @@ export * from "./molecules/pagination";
 export * from "./molecules/search-field";
 export * from "./molecules/select-field";
 export * from "./molecules/stat-card";
+export * from "./molecules/polling-controller";
+export * from "./molecules/connection-status";
 export * from "./organisms/confirmation-dialog";
 export * from "./organisms/data-table";
 export * from "./organisms/header";

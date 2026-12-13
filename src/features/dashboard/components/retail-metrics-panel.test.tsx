@@ -3,17 +3,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryProvider } from "../../../providers/query-provider";
 import { RetailMetricsPanel } from "./retail-metrics-panel";
 
+const recordedAt = new Date().toISOString();
+
 const metrics = {
   sales: [
     {
-      timestamp: "2026-12-13T14:16:00.000Z",
+      timestamp: recordedAt,
       revenue: 9600,
       transactions: 52,
       unitsSold: 64,
     },
   ],
   inventory: [{ category: "Produce", quantity: 425 }],
-  lastUpdated: "2026-12-13T14:16:00.000Z",
+  lastUpdated: recordedAt,
 };
 
 function renderPanel() {
@@ -50,7 +52,7 @@ describe("RetailMetricsPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Pause" }));
     expect(screen.getByRole("button", { name: "Resume" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("Polling is paused")).toBeInTheDocument();
+    expect(screen.getByText("Polling is paused.", { selector: "span" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));

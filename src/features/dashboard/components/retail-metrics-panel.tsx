@@ -1,21 +1,14 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert } from "../../../components/molecules/alert";
-import { Button } from "../../../components/atoms/button";
-import { Label } from "../../../components/atoms/label";
+import { ConnectionStatus } from "../../../components/molecules/connection-status";
+import { PollingController } from "../../../components/molecules/polling-controller";
 import {
   dashboardMetricsQueryKey,
   dashboardPollingIntervals,
   useDashboardMetricsPolling,
 } from "../hooks/use-dashboard-metrics";
-import { formatUtcTime } from "../utils/dashboard-metrics";
 import { InventoryChart } from "./inventory-chart";
 import { LiveSalesChart } from "./live-sales-chart";
-
-const intervalOptions = dashboardPollingIntervals.map((intervalMs) => ({
-  value: String(intervalMs),
-  label: `${intervalMs / 1000} seconds`,
-}));
 
 export function RetailMetricsPanel() {
   const [intervalMs, setIntervalMs] = useState<number>(dashboardPollingIntervals[0]);
@@ -56,69 +49,34 @@ function MetricsControls({
 }) {
   const queryClient = useQueryClient();
   const metrics = useDashboardMetricsPolling(intervalMs, paused);
-  const lastFetch = metrics.dataUpdatedAt > 0 ? formatUtcTime(metrics.dataUpdatedAt) : "No successful fetch yet";
-  const dataAge = metrics.data?.lastUpdated ? formatUtcTime(metrics.data.lastUpdated) : "No stored timestamp";
 
   return (
     <>
       <div className="metrics-toolbar">
-        <div className="form-field">
-          <Label htmlFor="retail-metrics-interval">Polling interval</Label>
-          <select
-            id="retail-metrics-interval"
-            className="input"
-            value={String(intervalMs)}
-            onChange={(event) => onIntervalChange(Number(event.target.value))}
-          >
-            {intervalOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Button
-          type="button"
-          variant="secondary"
-          aria-pressed={paused}
-          onClick={() => onPausedChange(!paused)}
-        >
-          {paused ? "Resume" : "Pause"}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() => void queryClient.refetchQueries({ queryKey: dashboardMetricsQueryKey })}
-        >
-          Refresh
-        </Button>
+        <PollingController
+          id="retail-metrics-interval"
+          interval={intervalMs}
+          isPaused={paused}
+          onIntervalChange={onIntervalChange}
+          onPauseChange={onPausedChange}
+          onRefresh={() => {
+            void queryClient.refetchQueries({ queryKey: dashboardMetricsQueryKey });
+          }}
+        />
       </div>
       <div className="metrics-status">
-        <p>{statusLabel(metrics.isPending, metrics.isError, Boolean(metrics.data), paused, intervalMs)}</p>
-        <p>Last successful fetch: {lastFetch}</p>
-        <p>Stored data time: {dataAge}</p>
-        {metrics.isError && (
-          <Alert tone="error">
-            {metrics.data
-              ? "The latest refresh failed. Showing the last successful read."
-              : "Metrics are unavailable."}
-          </Alert>
-        )}
+        <ConnectionStatus
+          interval={intervalMs}
+          isPaused={paused}
+          isFetching={metrics.isFetching}
+          isRetrying={metrics.isFetching && metrics.failureCount > 0}
+          hasError={metrics.isError}
+          isFetchPaused={metrics.fetchStatus === "paused"}
+          hasData={metrics.data !== undefined}
+          lastUpdated={metrics.data?.lastUpdated ?? null}
+          lastFetchedAt={metrics.dataUpdatedAt > 0 ? metrics.dataUpdatedAt : null}
+        />
       </div>
     </>
   );
-}
-
-function statusLabel(
-  isPending: boolean,
-  isError: boolean,
-  hasData: boolean,
-  paused: boolean,
-  intervalMs: number,
-) {
-  if (isPending) return "Loading metrics";
-  if (isError && hasData) return "Showing the last successful read";
-  if (isError) return "Metrics are unavailable";
-  if (paused) return "Polling is paused";
-  return `Polling every ${intervalMs / 1000} seconds`;
 }
