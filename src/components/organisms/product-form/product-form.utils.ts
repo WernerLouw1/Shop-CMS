@@ -29,3 +29,18 @@ export const productSchema = z
     message: validation.sellingBelowCost,
     path: ["sellingPrice"],
   });
+
+export type ProductFormValues = z.infer<typeof productSchema>;
+
+export function readFormNumber(value: unknown) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+export function formatMargin(cost: number | undefined, selling: number | undefined) {
+  if (cost === undefined || selling === undefined || selling <= 0) return null;
+  if (!Number.isFinite(cost) || !Number.isFinite(selling)) return null;
+  return Math.round(((selling - cost) / selling) * 100);
+}

@@ -20,7 +20,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["vite.config.ts", "vitest.config.ts", ".storybook/**/*.ts"],
+    files: ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "e2e/**/*.ts", ".storybook/**/*.ts"],
     languageOptions: {
       globals: globals.node,
     },

@@ -9,6 +9,9 @@ storybook-static
 # Test and tool caches
 coverage
 *.tsbuildinfo
+playwright-report
+test-results
+blob-report
 
 # Logs
 logs

@@ -32,6 +32,9 @@ export const productFormMessages = {
   cancel: "Cancel",
   save: "Save changes",
   create: "Create product",
+  margin: (percent: number) => `Margin: ${percent}%`,
+  marginEmpty: "Margin: —",
+  saveFailed: "The product could not be saved. Your entries are still in the form.",
   validation: {
     name: "Enter a product name.",
     sku: "Enter a valid SKU.",

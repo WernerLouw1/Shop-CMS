@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 import { initialProducts } from "../data";
 import type { Product } from "../types";
 import type { ProductFormValues } from "../components/organisms/product-form";
+import { productSchema } from "../components/organisms/product-form/product-form.utils";
 
 interface ProductsContextValue {
   products: Product[];
@@ -24,11 +25,12 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
       notice,
       clearNotice: () => setNotice(""),
       createProduct: (values) => {
+        const parsed = productSchema.parse(values);
         setProducts((items) => [
           {
-            ...values,
+            ...parsed,
             id: Math.max(0, ...items.map((item) => item.id)) + 1,
-            status: values.active ? "Active" : "Inactive",
+            status: parsed.active ? "Active" : "Inactive",
             addedAt: new Date().toISOString().slice(0, 10),
           },
           ...items,
@@ -36,10 +38,11 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
         setNotice("Product created successfully.");
       },
       updateProduct: (id, values) => {
+        const parsed = productSchema.parse(values);
         setProducts((items) =>
           items.map((item) =>
             item.id === id
-              ? { ...item, ...values, status: values.active ? "Active" : "Inactive" }
+              ? { ...item, ...parsed, status: parsed.active ? "Active" : "Inactive" }
               : item,
           ),
         );

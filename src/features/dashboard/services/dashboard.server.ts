@@ -1,6 +1,7 @@
 import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { getMetricsDocumentClient } from "../../../lib/aws/dynamodb.ts";
 import { dashboardMetricsSchema, type DashboardMetrics } from "../schemas/dashboard-metrics.ts";
+import { toChronologicalSales } from "../utils/sales-series.ts";
 
 export class DashboardMetricsError extends Error {
   readonly status: number;
@@ -46,15 +47,6 @@ async function queryPartition(
   return result.Items ?? [];
 }
 
-function mapSales(items: MetricItem[]) {
-  return items.map((item) => ({
-    timestamp: item.sk,
-    revenue: item.revenue,
-    transactions: item.transactions,
-    unitsSold: item.unitsSold,
-  }));
-}
-
 function mapInventory(item: MetricItem | undefined) {
   if (!Array.isArray(item?.categories)) return [];
   return item.categories.map((entry) => {
@@ -80,7 +72,7 @@ export async function readDashboardMetrics(): Promise<DashboardMetrics> {
     ];
 
     return dashboardMetricsSchema.parse({
-      sales: mapSales(salesDescending).reverse(),
+      sales: toChronologicalSales(salesDescending),
       inventory: mapInventory(inventoryItem),
       lastUpdated: newestTimestamp(timestamps),
     });

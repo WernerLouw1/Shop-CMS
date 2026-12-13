@@ -9,12 +9,15 @@ import { FormField } from "../../molecules/form-field";
 import { SelectField } from "../../molecules/select-field";
 import { productFormMessages as messages } from "./messages";
 import { FormSectionHeader } from "./partials/form-section-header";
+import { PriceMargin } from "./partials/price-margin";
 import type { ProductFormViewProps } from "./properties";
+import { readFormNumber } from "./product-form.utils";
 
 export function ProductFormView({
   product,
   form,
   submitted,
+  saveError,
   onSubmit,
   onLeave,
 }: ProductFormViewProps) {
@@ -38,6 +41,11 @@ export function ProductFormView({
       {submitted && (
         <Alert tone="success">
           <strong>{messages.saved}</strong>
+        </Alert>
+      )}
+      {saveError && (
+        <Alert tone="error">
+          <strong>{saveError}</strong>
         </Alert>
       )}
       <form className="product-form" aria-label={messages.formLabel} onSubmit={onSubmit} noValidate>
@@ -106,7 +114,8 @@ export function ProductFormView({
                   type="number"
                   step="0.01"
                   error={!!errors.costPrice}
-                  {...register("costPrice", { valueAsNumber: true })}
+                  aria-describedby={errors.costPrice ? "costPrice-error" : undefined}
+                  {...register("costPrice", { setValueAs: readFormNumber })}
                 />
               </div>
             </FormField>
@@ -122,7 +131,8 @@ export function ProductFormView({
                   type="number"
                   step="0.01"
                   error={!!errors.sellingPrice}
-                  {...register("sellingPrice", { valueAsNumber: true })}
+                  aria-describedby={errors.sellingPrice ? "sellingPrice-error" : undefined}
+                  {...register("sellingPrice", { setValueAs: readFormNumber })}
                 />
               </div>
             </FormField>
@@ -131,7 +141,8 @@ export function ProductFormView({
                 id="stock"
                 type="number"
                 error={!!errors.stock}
-                {...register("stock", { valueAsNumber: true })}
+                aria-describedby={errors.stock ? "stock-error" : undefined}
+                {...register("stock", { setValueAs: readFormNumber })}
               />
             </FormField>
             <FormField label={messages.minStock} id="minStock" error={errors.minStock?.message}>
@@ -139,10 +150,12 @@ export function ProductFormView({
                 id="minStock"
                 type="number"
                 error={!!errors.minStock}
-                {...register("minStock", { valueAsNumber: true })}
+                aria-describedby={errors.minStock ? "minStock-error" : undefined}
+                {...register("minStock", { setValueAs: readFormNumber })}
               />
             </FormField>
           </div>
+          <PriceMargin control={control} />
         </section>
         <section className="form-card status-card">
           <Controller
