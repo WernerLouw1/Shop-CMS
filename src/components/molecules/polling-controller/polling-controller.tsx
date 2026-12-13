@@ -1,11 +1,6 @@
-import { pollingControllerMessages as messages } from "./messages";
+import { pollingIntervalOptions } from "./polling-controller.utils";
 import { PollingControllerView } from "./polling-controller-view";
-import { pollingIntervals, type PollingControllerProps } from "./properties";
-
-const options = pollingIntervals.map((interval) => ({
-  value: String(interval),
-  label: messages.interval(interval / 1000),
-}));
+import type { PollingControllerProps } from "./properties";
 
 export function PollingController({
   id = "polling-interval",
@@ -20,7 +15,7 @@ export function PollingController({
       fieldId={id}
       interval={interval}
       isPaused={isPaused}
-      options={options}
+      options={pollingIntervalOptions}
       onIntervalChange={(value) => onIntervalChange(Number(value))}
       onPauseChange={() => onPauseChange(!isPaused)}
       onRefresh={onRefresh}

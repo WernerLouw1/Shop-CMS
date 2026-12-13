@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { formatDataAge, formatFetchedAt, resolveConnectionStatus, type ConnectionState } from "./connection-state";
+import {
+  connectionStatusLabel,
+  formatDataAge,
+  formatFetchedAt,
+  resolveConnectionStatus,
+} from "./connection-status.utils";
 import { ConnectionStatusView } from "./connection-status-view";
 import { connectionStatusMessages as messages } from "./messages";
-import type { ConnectionStatusProps } from "./properties";
+import type { ConnectionState, ConnectionStatusProps } from "./properties";
 
 const announcedStates = new Set<ConnectionState>(["retrying", "disconnected", "paused", "stale"]);
 
@@ -40,23 +45,6 @@ export function ConnectionStatus({
       dataAgeText={dataAge ? messages.dataAge(dataAge) : messages.noTimestamp}
     />
   );
-}
-
-function connectionStatusLabel(status: ConnectionState, interval: number, hasData: boolean) {
-  switch (status) {
-    case "connected":
-      return messages.connected(interval / 1000);
-    case "refreshing":
-      return hasData ? messages.refreshing : messages.loading;
-    case "retrying":
-      return messages.retrying;
-    case "disconnected":
-      return hasData ? messages.retained : messages.unavailable;
-    case "paused":
-      return messages.paused;
-    case "stale":
-      return messages.stale;
-  }
 }
 
 function useStatusAnnouncement(status: ConnectionState, label: string) {

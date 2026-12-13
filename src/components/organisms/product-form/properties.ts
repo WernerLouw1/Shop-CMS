@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import type { Product } from "../../../types";
 
@@ -11,6 +12,12 @@ export interface ProductFormValues {
   stock: number;
   minStock: number;
   active: boolean;
+}
+
+export interface FormSectionHeaderProps {
+  icon: ReactNode;
+  title: string;
+  description: string;
 }
 
 export interface ProductFormProps {

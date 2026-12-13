@@ -1,3 +1,6 @@
+import { connectionStatusMessages as messages } from "./messages";
+import type { ConnectionSignals, ConnectionState } from "./properties";
+
 const STALE_SOURCE_MS = 2 * 60 * 1000;
 
 const utcTime = new Intl.DateTimeFormat("en-ZA", {
@@ -8,24 +11,6 @@ const utcTime = new Intl.DateTimeFormat("en-ZA", {
   timeZone: "UTC",
 });
 
-export type ConnectionState =
-  | "connected"
-  | "refreshing"
-  | "retrying"
-  | "disconnected"
-  | "paused"
-  | "stale";
-
-export interface ConnectionSignals {
-  isPaused: boolean;
-  isFetching: boolean;
-  isRetrying: boolean;
-  hasError: boolean;
-  isFetchPaused: boolean;
-  hasData: boolean;
-  lastUpdated: string | null;
-}
-
 export function resolveConnectionStatus(signals: ConnectionSignals, now = Date.now()): ConnectionState {
   if (signals.isFetching && signals.isRetrying) return "retrying";
   if (signals.isFetching) return "refreshing";
@@ -33,13 +18,6 @@ export function resolveConnectionStatus(signals: ConnectionSignals, now = Date.n
   if (signals.isFetchPaused || signals.hasError) return "disconnected";
   if (sourceIsStale(signals.lastUpdated, now)) return "stale";
   return "connected";
-}
-
-function sourceIsStale(timestamp: string | null, now = Date.now()) {
-  if (!timestamp) return false;
-  const parsed = Date.parse(timestamp);
-  if (Number.isNaN(parsed)) return false;
-  return now - parsed > STALE_SOURCE_MS;
 }
 
 export function formatFetchedAt(value: number | null) {
@@ -58,6 +36,30 @@ export function formatDataAge(timestamp: string | null, now = Date.now()) {
   const minutes = Math.floor(seconds / 60);
   if (minutes < 60) return quantity(minutes, "minute");
   return quantity(Math.floor(minutes / 60), "hour");
+}
+
+export function connectionStatusLabel(status: ConnectionState, interval: number, hasData: boolean) {
+  switch (status) {
+    case "connected":
+      return messages.connected(interval / 1000);
+    case "refreshing":
+      return hasData ? messages.refreshing : messages.loading;
+    case "retrying":
+      return messages.retrying;
+    case "disconnected":
+      return hasData ? messages.retained : messages.unavailable;
+    case "paused":
+      return messages.paused;
+    case "stale":
+      return messages.stale;
+  }
+}
+
+function sourceIsStale(timestamp: string | null, now = Date.now()) {
+  if (!timestamp) return false;
+  const parsed = Date.parse(timestamp);
+  if (Number.isNaN(parsed)) return false;
+  return now - parsed > STALE_SOURCE_MS;
 }
 
 function quantity(value: number, unit: string) {

@@ -1,13 +1,7 @@
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import type { SortDirection } from "../properties";
+import type { SortIndicatorProps } from "../properties";
 
-export function SortIndicator({
-  active,
-  direction,
-}: {
-  active: boolean;
-  direction?: SortDirection;
-}) {
+export function SortIndicator({ active, direction }: SortIndicatorProps) {
   if (!active) return <ArrowUpDown size={14} aria-hidden="true" />;
   return direction === "asc" ? (
     <ArrowUp size={14} aria-hidden="true" />

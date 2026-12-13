@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ConnectionStatus } from "../../../components/molecules/connection-status";
-import { PollingController } from "../../../components/molecules/polling-controller";
+import { ConnectionStatus } from "../../../../components/molecules/connection-status";
+import { PollingController } from "../../../../components/molecules/polling-controller";
 import {
   dashboardMetricsQueryKey,
   dashboardPollingIntervals,
   useDashboardMetricsPolling,
-} from "../hooks/use-dashboard-metrics";
-import { InventoryChart } from "./inventory-chart";
-import { LiveSalesChart } from "./live-sales-chart";
+} from "../../hooks/use-dashboard-metrics";
+import { InventoryChart } from "../inventory-chart";
+import { LiveSalesChart } from "../live-sales-chart";
+import type { MetricsControlsProps } from "./properties";
 
 export function RetailMetricsPanel() {
   const [intervalMs, setIntervalMs] = useState<number>(dashboardPollingIntervals[0]);
@@ -41,12 +42,7 @@ function MetricsControls({
   paused,
   onIntervalChange,
   onPausedChange,
-}: {
-  intervalMs: number;
-  paused: boolean;
-  onIntervalChange: (intervalMs: number) => void;
-  onPausedChange: (paused: boolean) => void;
-}) {
+}: MetricsControlsProps) {
   const queryClient = useQueryClient();
   const metrics = useDashboardMetricsPolling(intervalMs, paused);
 

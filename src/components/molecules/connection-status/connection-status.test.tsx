@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { formatDataAge, formatFetchedAt, resolveConnectionStatus, type ConnectionSignals } from "./connection-state";
+import { formatDataAge, formatFetchedAt, resolveConnectionStatus } from "./connection-status.utils";
 import { ConnectionStatus } from "./connection-status";
-import type { ConnectionStatusProps } from "./properties";
+import type { ConnectionSignals, ConnectionStatusProps } from "./properties";
 
 const now = Date.parse("2026-12-13T17:02:00.000Z");
 const fresh = Date.now();

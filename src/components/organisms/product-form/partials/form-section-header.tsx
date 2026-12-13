@@ -1,14 +1,6 @@
-import type { ReactNode } from "react";
+import type { FormSectionHeaderProps } from "../properties";
 
-export function FormSectionHeader({
-  icon,
-  title,
-  description,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-}) {
+export function FormSectionHeader({ icon, title, description }: FormSectionHeaderProps) {
   return (
     <div className="form-section-title">
       <span>{icon}</span>

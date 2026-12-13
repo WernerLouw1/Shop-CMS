@@ -22,3 +22,8 @@ export interface DataTableProps<T> {
 }
 
 export type DataTableViewProps<T> = DataTableProps<T>;
+
+export interface SortIndicatorProps {
+  active: boolean;
+  direction?: SortDirection;
+}
