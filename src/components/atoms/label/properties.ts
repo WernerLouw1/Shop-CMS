@@ -5,4 +5,4 @@ export interface LabelProps extends LabelHTMLAttributes<HTMLLabelElement> {
   children: ReactNode;
 }
 
-export interface LabelViewProps extends LabelProps {}
+export type LabelViewProps = LabelProps;

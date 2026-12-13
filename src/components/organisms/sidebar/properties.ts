@@ -17,4 +17,4 @@ export interface SidebarProps {
   onNavigate: (id: string) => void;
 }
 
-export interface SidebarViewProps extends SidebarProps {}
+export type SidebarViewProps = SidebarProps;

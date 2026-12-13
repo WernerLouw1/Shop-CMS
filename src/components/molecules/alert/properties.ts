@@ -6,4 +6,4 @@ export interface AlertProps {
   onClose?: () => void;
 }
 
-export interface AlertViewProps extends AlertProps {}
+export type AlertViewProps = AlertProps;

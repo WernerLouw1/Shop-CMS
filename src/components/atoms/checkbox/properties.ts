@@ -5,4 +5,4 @@ export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement
   description?: ReactNode;
 }
 
-export interface CheckboxViewProps extends CheckboxProps {}
+export type CheckboxViewProps = CheckboxProps;

@@ -10,4 +10,4 @@ export interface HeaderProps {
   onMenu: () => void;
 }
 
-export interface HeaderViewProps extends HeaderProps {}
+export type HeaderViewProps = HeaderProps;

@@ -42,10 +42,14 @@ No environment variables, external services, database, or `.figma` directory are
 | `pnpm build`           | Create a production build in `dist/`      |
 | `pnpm preview`         | Preview the production build on port 4173 |
 | `pnpm typecheck`       | Run strict TypeScript checks              |
+| `pnpm lint`            | Run ESLint                                |
 | `pnpm test`            | Run component unit tests                  |
+| `pnpm commit`          | Choose a commit type, then commit         |
 | `pnpm storybook`       | Start Storybook on port 6006              |
 | `pnpm build-storybook` | Build a static Storybook                  |
 | `pnpm format`          | Format the source with oxfmt              |
+
+`pnpm commit` asks for a conventional commit type, then creates the commit. Typecheck, ESLint, and unit tests run first and block the commit if any of them fail. The same checks run for `git commit`.
 
 ## Project structure
 

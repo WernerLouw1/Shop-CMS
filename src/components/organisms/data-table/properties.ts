@@ -21,4 +21,4 @@ export interface DataTableProps<T> {
   caption?: string;
 }
 
-export interface DataTableViewProps<T> extends DataTableProps<T> {}
+export type DataTableViewProps<T> = DataTableProps<T>;
