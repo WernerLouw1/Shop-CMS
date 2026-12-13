@@ -26,6 +26,47 @@ export default defineConfig([
     },
   },
   {
+    files: [
+      "src/server/**/*.ts",
+      "src/lib/aws/dynamodb.ts",
+      "src/features/dashboard/services/dashboard.server.ts",
+    ],
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: [
+      "src/server/**",
+      "src/lib/aws/dynamodb.ts",
+      "src/features/dashboard/services/dashboard.server.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "**/lib/aws/dynamodb",
+                "**/lib/aws/dynamodb.ts",
+                "**/dashboard.server",
+                "**/dashboard.server.ts",
+                "**/*.server",
+                "**/*.server.ts",
+              ],
+              message: "Server-only modules must not be imported by client code.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     ignores: ["**/*.stories.tsx", "**/*.test.tsx"],
     extends: [reactRefresh.configs.vite],
