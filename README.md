@@ -32,7 +32,7 @@ The required versions are also recorded in `.mise.toml` for developers using [mi
 
 4. Open [http://localhost:5173](http://localhost:5173).
 
-No environment variables, external services, database, or `.figma` directory are required.
+The product portal starts without AWS. The retail metrics scripts in the next section need a local AWS profile.
 
 ## Available commands
 
@@ -48,6 +48,9 @@ No environment variables, external services, database, or `.figma` directory are
 | `pnpm storybook`       | Start Storybook on port 6006              |
 | `pnpm build-storybook` | Build a static Storybook                  |
 | `pnpm format`          | Format the source with oxfmt              |
+| `pnpm aws:create-table` | Create the real metrics table and enable TTL |
+| `pnpm aws:seed`        | Write 30 fictional sales points and one inventory snapshot |
+| `pnpm aws:query`       | Read the latest metrics with a DynamoDB query |
 
 `pnpm commit` asks for a conventional commit type, then creates the commit. Typecheck, ESLint, and unit tests run first and block the commit if any of them fail. The same checks run for `git commit`.
 
@@ -85,3 +88,19 @@ Reusable components follow Atomic Design. Complex organisms separate functional 
 | `/products/:productId/edit` | Edit product                         |
 
 React Router uses its data-router API. `src/app/App.tsx` only mounts `RouterProvider`; page composition belongs in `src/pages`, while the reusable application shell and shared mock product state belong in `src/app`.
+
+## Retail metrics table
+
+The scripts call DynamoDB with the AWS SDK credential chain. They do not embed access keys. Copy `.env.example` to `.env` and set `AWS_PROFILE` and `AWS_REGION`. `.env` is gitignored.
+
+The profile needs these actions on `arn:aws:dynamodb:REGION:ACCOUNT:table/retail-dashboard-metrics` only:
+
+- `dynamodb:CreateTable`
+- `dynamodb:DescribeTable`
+- `dynamodb:UpdateTimeToLive`
+- `dynamodb:DescribeTimeToLive`
+- `dynamodb:PutItem`
+- `dynamodb:BatchWriteItem`
+- `dynamodb:Query`
+
+Run `pnpm aws:create-table`, then `pnpm aws:seed`, then `pnpm aws:query`. The query reads by partition key and sort key. It does not scan the table.

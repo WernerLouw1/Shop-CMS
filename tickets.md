@@ -3,7 +3,7 @@
 ## Objective and working agreement
 Extend the existing working Product Management Portal into a senior frontend engineering interview proof of concept. Demonstrate reusable design-system components, live AWS-backed metrics, polling, measurable React rendering improvements, accessible forms and testing. Do not rebuild the existing application. All retail data is fictional.
 
-Time budget: 390 minutes implementation + 30 minutes contingency. Estimates are targets, not guarantees. Work one ticket at a time in order. Before editing, inspect the repository, installed versions, package manager, existing conventions and scripts. Reuse working code. Report files changed, commands run, actual test results, blockers and trade-offs after each ticket. Do not claim tests passed unless executed. Do not fabricate profiling results. Ask before provisioning paid cloud resources or changing credentials. Never commit secrets. Keep changes small and reviewable. Use pnpm if already used by the project.
+Time budget: 390 minutes implementation + 30 minutes contingency. Estimates are targets, not guarantees. Work one ticket at a time in order. Before editing, inspect the repository, installed versions, package manager, existing conventions and scripts. Reuse working code. Report files changed, commands run, actual test results, blockers and trade-offs after each ticket. Do not claim tests passed unless executed. Do not fabricate profiling results. Real AWS is approved for the resources named in RET-003 and RET-004 only: one DynamoDB table, one writer Lambda, one EventBridge Scheduler schedule, the two IAM roles those need, and that Lambda's CloudWatch log group. Do not create API Gateway, a public endpoint, or any other service. Ask before changing credentials or adding further resources. Never commit secrets. Keep changes small and reviewable. Use pnpm if already used by the project.
 
 Assumption: existing app uses Next.js App Router, React and TypeScript. If it is Vite or another framework, retain it and use a separate server-side endpoint rather than exposing AWS credentials; report the deviation before proceeding. Use existing Tailwind and Storybook versions, not arbitrary upgrades.
 
@@ -25,6 +25,8 @@ Assumption: existing app uses Next.js App Router, React and TypeScript. If it is
 | RET-013 | Forms | 20 | 05:50 |
 | RET-014 | ADRs and rehearsal | 40 | 06:30 |
 | Buffer | Fixes | 30 | 07:00 |
+
+AWS work follows RET-003, then RET-004, then RET-005. The table must exist before the writer, and the writer must be publishing before the dashboard reads it. RET-001 and RET-002 are already done.
 
 ## RET-001 — Architecture and dependencies (15 min, critical)
 **Story:** As a developer, I need a consistent architecture separating reusable UI, domain logic and server access.
@@ -60,34 +62,51 @@ Complex component convention: `component-name.tsx` (logic), `component-name-view
 **Acceptance:** Changing one primitive propagates to relevant UI and chart; new UI uses semantic utilities; Storybook uses same styles.
 **Explain:** Token layers, Figma handoff, theming, trade-off of extra indirection.
 
-## RET-003 — DynamoDB table and seed data (25 min, critical)
-**Depends:** RET-001.
-- Prepare instructions or scripts to create `retail-dashboard-metrics` in selected AWS region. On-demand capacity; string partition key `pk`, string sort key `sk`, TTL attribute `expiresAt` (epoch seconds).
-- Sales item: `pk=METRIC#SALES`, `sk=ISO UTC timestamp`, `revenue`, `transactions`, `unitsSold`, `expiresAt`.
-- Inventory item: `pk=METRIC#INVENTORY`, `sk=ISO UTC timestamp`, `categories: [{name,quantity}]`, `expiresAt`.
-- Seed 30 chronological sales points and one inventory snapshot using a script; use dynamic timestamps and TTL. Query by partition and sort key, not Scan. Use fictional values.
-- Use AWS profile/temporary credentials locally. Document region/table environment variables and required permissions. No public credentials.
-**Acceptance:** Table and seed data verified if AWS access is available; latest records retrieved by Query; no Scan; mock fallback available if blocked.
+## RET-003 — Real DynamoDB table and seed (25 min, critical)
+**Depends:** RET-001. Do this before any Lambda, schedule, or API.
+The live dashboard uses this table. Do not treat a local mock as a successful result.
+
+1. Confirm the AWS CLI identity with `aws sts get-caller-identity`. Stop if there is no identity. Record the account and chosen region in the ticket report only, not in git.
+2. Add `.env.example` names only: `AWS_PROFILE`, `AWS_REGION`, `RETAIL_METRICS_TABLE=retail-dashboard-metrics`. Real values stay in gitignored `.env` or the shell. No access keys in the repository.
+3. Create `scripts/aws/create-table.mjs` using the installed AWS SDK v3. Create `retail-dashboard-metrics` only when it is absent. On-demand capacity. String partition key `pk`, string sort key `sk`. Wait until the table is `ACTIVE`.
+4. Enable TTL on `expiresAt` (epoch seconds) and wait until TTL status is enabled.
+5. Create `scripts/aws/seed-metrics.mjs`. Write 30 fictional sales items and one inventory snapshot with `BatchWriteItem` or `PutItem`. Sales: `pk=METRIC#SALES`, `sk` an ISO UTC timestamp one minute apart ending at the current minute, plus `revenue`, `transactions`, `unitsSold`, `expiresAt`. Inventory: `pk=METRIC#INVENTORY`, `sk` the latest ISO UTC timestamp, `categories: [{name, quantity}]`, `expiresAt`. Set `expiresAt` to seven days ahead.
+6. Create `scripts/aws/query-metrics.mjs`. Read the latest 30 sales with `Query`, `ScanIndexForward=false`, `Limit=30`, then reverse them for chronological order. Read the latest inventory with `Query`, `Limit=1`. No `Scan`.
+7. Run create, seed, and query against the real account. The report must show the table status, TTL status, 30 sales keys, and one inventory key.
+8. Document the local profile's actions on this table ARN only: `dynamodb:CreateTable`, `DescribeTable`, `UpdateTimeToLive`, `DescribeTimeToLive`, `PutItem`, `BatchWriteItem`, `Query`.
+
+**Acceptance:** The real table is `ACTIVE`, TTL is enabled, seed data is readable by `Query`, and the report contains the command output. No `Scan`, no credentials in the repo, no mock substituted for a failed call.
 **Explain:** DynamoDB vs RDS, access-pattern-first modelling, on-demand capacity, TTL is asynchronous, partition hot spots at larger scale.
 
-## RET-004 — Lambda and EventBridge (35 min, critical)
-**Depends:** RET-003.
-- Create Node.js Lambda `retail-metrics-generator` using AWS SDK v3. Generate sales every invocation and inventory approximately every fifth minute using UTC minute buckets. Use stable timestamp keys per scheduled bucket to avoid duplicate records on retry. Support explicit manual demo invocation.
-- Write records with dynamic TTL, log success/failure to CloudWatch, surface errors for monitoring.
-- Configure EventBridge Scheduler every minute with flexible time window off for demo; schedule is not guaranteed to execute at an exact second. Use restricted scheduler invocation role and Lambda execution role scoped to table writes plus logs.
-- Document manual invocation and how to disable scheduler/delete resources. If time or permissions block scheduling, use manual invocation and report it.
-**Acceptance:** Manual invocation writes valid sales; inventory changes less frequently; scheduler verified if provisioned; CloudWatch logs visible; least privilege; cleanup instructions.
+## RET-004 — Real Lambda, IAM, and EventBridge (35 min, critical)
+**Depends:** RET-003. Start only after the seed query has succeeded.
+These resources are created in the account. A manual invoke is the checkpoint before the schedule, not a replacement for it.
+
+1. Add the handler at `infra/lambda/retail-metrics-generator/index.mjs`. On each invoke, compute the current UTC minute bucket `YYYY-MM-DDTHH:mm:00.000Z` and `PutItem` one sales record with `pk=METRIC#SALES` and that bucket as `sk`, so a retry overwrites the same item. `PutItem` inventory with `pk=METRIC#INVENTORY` and the same `sk` only when the UTC minute modulo 5 is 0. Use fictional numbers and `expiresAt` seven days ahead. A manual event `{ "manual": true }` uses the same bucket. Log the keys written and any error to stdout.
+2. Create IAM role `retail-metrics-generator-role`, trusted by `lambda.amazonaws.com`. Inline policy: `dynamodb:PutItem` on this table ARN only, and `logs:CreateLogGroup`, `logs:CreateLogStream`, `logs:PutLogEvents` on `/aws/lambda/retail-metrics-generator` only.
+3. Create or update Lambda `retail-metrics-generator` on Node.js 22, timeout 10 seconds, memory 128 MB. Pass `RETAIL_METRICS_TABLE`. Do not set access keys in the function environment.
+4. Invoke the function manually. Query `METRIC#SALES` and show the new minute key. Quote the matching CloudWatch log line.
+5. Create IAM role `retail-metrics-scheduler-role`, trusted by `scheduler.amazonaws.com`. Inline policy: `lambda:InvokeFunction` on this function ARN only.
+6. Create schedule `retail-metrics-every-minute` at `rate(1 minute)` with flexible time window off. Target the function with the scheduler role.
+7. Wait for one invocation that was not the manual call. Query again and quote the new CloudWatch line. Inventory must change on a 5-minute bucket, not on every sales write.
+8. Document cleanup in this order: disable the schedule, delete the schedule, delete the scheduler role, delete the function, delete the Lambda role, delete the table.
+
+**Acceptance:** Manual invoke writes a valid sales item; the schedule writes a later item without a manual call; CloudWatch shows both; inventory is less frequent; both roles are limited to the actions above; cleanup is documented.
 **Explain:** Serverless vs persistent EC2, asynchronous scheduling, idempotency, costs and monitoring.
 
-## RET-005 — Secure metrics API (25 min, critical)
-**Depends:** RET-003.
-- Implement `GET /api/dashboard/metrics` via Next.js Route Handler (Node runtime). Keep SDK in server-only module `lib/aws/dynamodb.ts` and data access in `features/dashboard/services/dashboard.server.ts`.
-- Query latest 30 sales records and latest inventory snapshot concurrently with `Promise.all`; descending query then reverse sales for chart order. Map DynamoDB attributes to API contract. No Scan.
-- Define Zod schema and infer TypeScript types. Contract: `{sales: [{timestamp: ISO string, revenue: nonnegative number, transactions: nonnegative integer, unitsSold: nonnegative integer}], inventory: [{category: string, quantity: nonnegative integer}], lastUpdated: ISO string or null}`. Timestamp represents underlying data, not request time. Empty datasets valid.
-- Validate mapped response; return sanitised errors with appropriate status. Set `Cache-Control: no-store`; ensure route is not statically cached. Use AWS credential provider chain; no `NEXT_PUBLIC_` secrets. Keep demo endpoint local/private unless authentication and rate limiting are added.
-- Provide deterministic mock data mode through server-side configuration, clearly labelled in UI. Never silently substitute mock data for failed AWS requests.
-**Acceptance:** Valid JSON from AWS or explicit mock mode; chronological sales; error and empty states; no credentials in client bundle; fresh fetches.
-**Explain:** Runtime validation vs TypeScript, server/client boundaries, authentication limitation of demo.
+## RET-005 — Real metrics read API (25 min, critical)
+**Depends:** RET-004. The endpoint reads the table the scheduler is writing.
+The app is Vite, not Next.js. Keep Vite. Add a same-origin Node endpoint in the Vite dev and preview servers. Do not add API Gateway or any browser-side AWS client.
+
+1. Implement `GET /api/dashboard/metrics` in Vite server middleware. Keep the SDK in `src/lib/aws/dynamodb.ts` and the queries in `src/features/dashboard/services/dashboard.server.ts`. Neither module may be imported by client code.
+2. Query the latest 30 sales records and the latest inventory snapshot with `Promise.all`. Query descending, then reverse sales into chronological order. Map attributes to the response. No `Scan`.
+3. Validate with Zod and infer the TypeScript type. Contract: `{sales: [{timestamp: ISO string, revenue: nonnegative number, transactions: nonnegative integer, unitsSold: nonnegative integer}], inventory: [{category: string, quantity: nonnegative integer}], lastUpdated: ISO string or null}`. `lastUpdated` is the newest stored timestamp, not the request time. An empty table is a valid empty payload.
+4. Return a sanitised error and the right status when AWS fails. Set `Cache-Control: no-store`. Use the default credential provider chain (`AWS_PROFILE`, `AWS_REGION`). No `VITE_` secrets.
+5. Storybook and unit tests may use a local fixture later. `pnpm dev` calls the real table. A failed AWS request stays an error and is never replaced with fixture data.
+6. Request the local endpoint and show 30 chronological sales points and one inventory snapshot whose keys match a `Query` of the live table.
+
+**Acceptance:** The local response is valid JSON from the real table; sales are chronological; errors stay errors; the client bundle contains no AWS credentials; repeated requests are not cached.
+**Explain:** Runtime validation vs TypeScript, server/client boundaries, why the demo stays on localhost instead of a public API.
 
 ## RET-006 — TanStack Query polling (25 min, critical)
 **Depends:** RET-005.
@@ -171,16 +190,16 @@ Complex component convention: `component-name.tsx` (logic), `component-name-view
 **Acceptance:** Decisions and trade-offs documented; README reproducible; mock mode works; no secrets committed; actual evidence available; demo rehearsed manually.
 
 ## Scope and fallback rules
-Protect two charts, shared polling, deterministic before/after profiling, tokens and core Storybook stories. If AWS setup exceeds its timebox, switch to explicit mock mode and return later; never expose credentials. Drop scheduler automation first, then extra stories/E2E tests, then consolidate ADRs. Do not add authentication, new pages beyond performance demo, WebSockets, virtualisation, separate backend or deployment pipelines unless required by existing architecture. Disable scheduler and clean up AWS resources after interview to avoid charges.
+Protect two charts, shared polling, deterministic before/after profiling, tokens and core Storybook stories. The live path is real DynamoDB, Lambda, EventBridge Scheduler, IAM, and CloudWatch, in that dependency order. If an AWS call fails, stop and report the error. Do not replace live data with a mock. Storybook and unit tests still use local fixtures. Drop extra stories and E2E tests before consolidating ADRs. Do not add authentication, API Gateway, new pages beyond the performance demo, WebSockets, virtualisation, or a deployment pipeline. The Vite server endpoint exists only so the browser never receives AWS credentials. Disable the scheduler and delete the AWS resources after the interview to avoid charges.
 
 ## Final definition of done
 - Existing product CRUD remains functional.
 - Two charts with different update frequencies and controlled polling.
-- Secure server-side AWS integration or explicitly labelled fallback with blockers documented.
+- The dashboard reads real DynamoDB through the local server endpoint. Lambda and EventBridge Scheduler write that table. No credentials in the client or the repository.
 - Reusable token-driven components and Storybook examples.
 - Repeatable profiling demonstration with real measurements, not invented metrics.
 - RHF/Zod form and critical tests; actual check results documented.
 - Clear ADRs and README; no secrets in repository.
 
 ## Cursor execution prompt
-Read this backlog and inspect the repository. Implement RET-001 only, preserving existing functionality. Run relevant checks and report changes, actual results, decisions and blockers. Stop after the ticket for my review. For subsequent tickets, follow the same process. Do not silently expand scope or provision cloud resources without approval.
+Read this backlog and inspect the repository. Implement RET-001 only, preserving existing functionality. Run relevant checks and report changes, actual results, decisions and blockers. Stop after the ticket for my review. For subsequent tickets, follow the same process. RET-003 and RET-004 may create only the AWS resources named in those tickets. Do not add services beyond that list.

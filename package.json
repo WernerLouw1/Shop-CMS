@@ -14,7 +14,10 @@
     "commit": "cz",
     "prepare": "husky",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "aws:create-table": "node scripts/aws/create-table.mjs",
+    "aws:seed": "node scripts/aws/seed-metrics.mjs",
+    "aws:query": "node scripts/aws/query-metrics.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1189.0",
