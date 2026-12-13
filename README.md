@@ -51,6 +51,7 @@ The product portal starts without AWS. The retail metrics scripts in the next se
 | `pnpm aws:create-table` | Create the real metrics table and enable TTL |
 | `pnpm aws:seed`        | Write 30 fictional sales points and one inventory snapshot |
 | `pnpm aws:query`       | Read the latest metrics with a DynamoDB query |
+| `pnpm aws:deploy-writer` | Deploy the Lambda writer and one-minute schedule |
 
 `pnpm commit` asks for a conventional commit type, then creates the commit. Typecheck, ESLint, and unit tests run first and block the commit if any of them fail. The same checks run for `git commit`.
 
@@ -104,3 +105,19 @@ The profile needs these actions on `arn:aws:dynamodb:REGION:ACCOUNT:table/retail
 - `dynamodb:Query`
 
 Run `pnpm aws:create-table`, then `pnpm aws:seed`, then `pnpm aws:query`. The query reads by partition key and sort key. It does not scan the table.
+
+`pnpm aws:deploy-writer` creates the Lambda writer, its role, the scheduler role, and the one-minute EventBridge schedule. The schedule keeps invoking the function while it is enabled, including when the site is closed.
+
+To pause it, open Amazon EventBridge in the same region, choose Schedules, open `retail-metrics-every-minute`, and choose Disable. Choose Enable to start it again.
+
+To remove the AWS resources, run these commands with the profile and region from `.env`, in this order:
+
+```bash
+aws scheduler delete-schedule --name retail-metrics-every-minute
+aws iam delete-role-policy --role-name retail-metrics-scheduler-role --policy-name invoke-writer
+aws iam delete-role --role-name retail-metrics-scheduler-role
+aws lambda delete-function --function-name retail-metrics-generator
+aws iam delete-role-policy --role-name retail-metrics-generator-role --policy-name write-metrics
+aws iam delete-role --role-name retail-metrics-generator-role
+aws dynamodb delete-table --table-name retail-dashboard-metrics
+```
