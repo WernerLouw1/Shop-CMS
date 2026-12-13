@@ -1,0 +1,10 @@
+:root {
+  --button-primary-background: var(--color-primary);
+  --button-primary-background-hover: var(--color-primary-hover);
+  --button-primary-foreground: var(--color-on-primary);
+  --input-border: var(--color-input);
+  --chart-sales-stroke: var(--color-chart-sales);
+  --chart-inventory-stroke: var(--color-chart-inventory);
+  --button-bg: var(--button-primary-background);
+  --button-hover: var(--button-primary-background-hover);
+}

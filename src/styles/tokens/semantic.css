@@ -1,0 +1,27 @@
+@theme inline {
+  --color-primary: var(--navy-900);
+  --color-primary-hover: var(--navy-800);
+  --color-on-primary: var(--white);
+  --color-surface: var(--white);
+  --color-background: var(--grey-50);
+  --color-text-primary: var(--grey-950);
+  --color-text-secondary: var(--grey-600);
+  --color-border: var(--grey-200);
+  --color-input: var(--grey-300);
+  --color-error: var(--red-700);
+  --color-focus: var(--blue-600);
+  --color-chart-sales: var(--teal-700);
+  --color-chart-inventory: var(--indigo-700);
+  --font-sans: var(--font-family-sans);
+}
+
+:root {
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --surface: var(--color-surface);
+  --background: var(--color-background);
+  --border: var(--color-border);
+  --focus: var(--color-focus);
+  --shadow: 0 1px 2px color-mix(in srgb, var(--navy-900) 4%, transparent),
+    0 8px 24px color-mix(in srgb, var(--navy-900) 4%, transparent);
+}
